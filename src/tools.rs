@@ -381,3 +381,43 @@ fn normalize_args(raw: &Value) -> Value {
         _ => json!({}),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ollama::ToolFunction;
+    use serde_json::json;
+
+    fn assistant_with_tool_call(content: &str) -> Message {
+        Message {
+            role: "assistant".to_string(),
+            content: content.to_string(),
+            thinking: None,
+            tool_calls: Some(vec![ToolCall {
+                r#type: Some("function".to_string()),
+                function: ToolFunction {
+                    index: Some(0),
+                    name: "web_search".to_string(),
+                    arguments: json!({"query": "rust"}),
+                },
+            }]),
+            tool_name: None,
+        }
+    }
+
+    #[test]
+    fn discards_dangling_tool_calls_and_empty_assistant_messages() {
+        let mut messages = vec![Message::user("hi")];
+        messages.push(assistant_with_tool_call(""));
+        discard_unanswered_tool_calls(&mut messages);
+        assert_eq!(messages.len(), 1);
+        assert_eq!(messages[0].role, "user");
+
+        let mut messages = vec![Message::user("hi")];
+        messages.push(assistant_with_tool_call("Here is the answer."));
+        discard_unanswered_tool_calls(&mut messages);
+        assert_eq!(messages.len(), 2);
+        assert!(messages[1].tool_calls.is_none());
+        assert_eq!(messages[1].content, "Here is the answer.");
+    }
+}
