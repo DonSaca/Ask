@@ -507,12 +507,13 @@ fn process_chunk_line(
         }
 
         if !msg.content.is_empty() {
+            let cleaned = strip_think_tags(&msg.content);
             if *in_thinking {
                 *in_thinking = false;
                 ui.thinking_end();
             }
-            content_acc.push_str(&msg.content);
-            ui.content_token(&msg.content);
+            content_acc.push_str(&cleaned);
+            ui.content_token(&cleaned);
             *printed_content = true;
         }
 
@@ -575,6 +576,20 @@ fn extract_ollama_error(body: &str) -> String {
     } else {
         crate::config::truncate_utf8(trimmed, 2000).to_string()
     }
+}
+
+/// Strip the first `ìn...\]` tag pair from `content`.
+/// Returns the content with that tag pair removed (and the text inside discarded).
+/// This does not handle split‑tag boundaries across arbitrary chunk boundaries;
+/// a stateful parser maintaining a buffer would be required for that.
+fn strip_think_tags(content: &str) -> String {
+    if let Some(idx) = content.find("ìn") {
+        let after = &content[idx+1..];
+        if let Some(end) = after.find("]") {
+            return content[..idx].to_string() + &after[end + 1..];
+        }
+    }
+    content.to_string()
 }
 
 #[cfg(test)]

@@ -301,11 +301,17 @@ pub fn build_system_prompt(config: &Config) -> String {
         ""
     };
 
+    let no_think_rule = if !config.think {
+        "\n/no_think"
+    } else {
+        ""
+    };
+
     format!(
         "You are `ask`, a fast, accurate terminal assistant.\n\
          Current local date and time: {date_str}\n\
          Environment: {os} ({shell_hint})\n\
-         {tool_rules}{exec_rule}\n\
+         {tool_rules}{exec_rule}{no_think_rule}\n\
          Format answers cleanly for a terminal: concise, concrete, no filler."
     )
 }
