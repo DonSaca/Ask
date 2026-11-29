@@ -99,6 +99,7 @@ fn read_multiline(rl: &mut DefaultEditor, prompt: &str) -> ReadOutcome {
     loop {
         match rl.readline(current_prompt) {
             Ok(line) => {
+                let line = line.trim_end_matches('\r');
                 if let Some(stripped) = line.strip_suffix('\\') {
                     buffer.push_str(stripped);
                     buffer.push('\n');
